@@ -238,8 +238,10 @@ function syncItems(list) {
   const seen = new Set();
   for (const o of list) {
     seen.add(o.id); let e = items.get(o.id);
+    // Something he planted or built changed shape: same place, new drawing.
+    if (e && (e.kind !== o.kind || e.scale !== o.scale) && !e.held) { const old = e.obj; old.removeFromParent(); old.userData.dispose(); e.obj = createItem(o.kind, (o.scale || 1) * 1.25); e.obj.position.copy(old.position); world.ground.add(e.obj); if (!still) gsap.from(e.obj.scale, { x: .4, y: .4, duration: 1, ease: 'elastic.out(1,.5)' }); e.kind = o.kind; e.scale = o.scale; }
     if (!e) {
-      const obj = createItem(o.kind, (o.scale || 1) * 1.25); obj.position.set(o.x, 0, o.z); e = { obj, held: false };
+      const obj = createItem(o.kind, (o.scale || 1) * 1.25); obj.position.set(o.x, 0, o.z); e = { obj, held: false, kind: o.kind, scale: o.scale };
       const p = new THREE.Mesh(new THREE.SphereGeometry(.9, 6, 5)); p.userData = { type: 'item', id: o.id }; e.proxy = p; proxies.push(p); items.set(o.id, e); world.ground.add(obj);
       if (S && !still) gsap.from(obj.position, { y: 14, duration: 1.1, ease: 'bounce.out' });
     }
@@ -259,7 +261,7 @@ function setState(s) {
   const first = !S; if (first) { syncItems(s.objects); S = s; } else { S = s; syncItems(s.objects); }
   const h = s.hud;
   $('hud-location').textContent = h.location; $('hud-explored').textContent = `${h.explored}%`; $('hud-knows').textContent = h.named ? `${h.named} of ${h.total} things` : 'nothing yet';
-  $('hud-mood').textContent = s.kenny.mood; $('hud-holding').hidden = !h.holding; $('hud-holding').firstElementChild.textContent = h.holding;
+  $('hud-mood').textContent = s.kenny.mood; $('hud-made').hidden = !h.made; $('hud-made').firstElementChild.textContent = `${h.made} ${h.made === 1 ? 'thing' : 'things'}`; $('hud-holding').hidden = !h.holding; $('hud-holding').firstElementChild.textContent = h.holding;
   viewers = s.viewers; $('mood').textContent = `${s.kenny.mood}${viewers > 1 ? ` / ${viewers} watching` : ''}`;
   drawBook(); drawCard();
   if (!stage) return;
